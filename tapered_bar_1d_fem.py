@@ -1,4 +1,4 @@
-
+"""1D tapered axial bar FEM solver built from scratch in Python under distributed and point loads, with reaction force equilibrium check and analytical validation."""
 
 
 
@@ -20,6 +20,7 @@ area2=200 #Area at Free End
 area=np.zeros(n)
 area[0]=area1
 area[n-1]=area2
+p=5000 #point load at free end
 for i in range(1,n-1):
         x=x+le
         area[i]=area1-(area1-area2)*x/len   
@@ -83,8 +84,47 @@ mp.ylabel("Stress(MPa)")
 mp.grid()
 
 mp.tight_layout(pad=3.0)
-mp.show()
+
+
 
 #Reaction Force
 r=-np.dot(K[0,:],u)+F[0,0]
 print(f"Reaction force at fixed end:{r:.2f}N")
+
+#Analytical solution
+x=np.linspace(0,len,n)
+areae=area1-(area1-area2)*x/len
+# se=np.zeros((1,n-1))
+
+#Stress
+c=(area1-area2)/len
+s_exact=(p+q*(len-x))/areae #Analytical Stresses
+e_exact=s_exact/E #Analytical strain
+u_exact=(q*x+(p+q*len-(q*area1)/c)*np.log(area1/(area1-c*x)))/(E*c)
+
+mp.subplot(3,1,2)
+mp.plot(x,s_exact,"--k",label="Analytical stress")
+mp.legend()
+mp.subplot(3,1,3)
+mp.plot(e_exact,s_exact,"--k",label="Analytical stress and strain")
+mp.legend()
+
+mp.subplot(3,1,1)
+
+mp.plot(x,u_exact,"--k",label="Analytical node displacment")
+mp.legend()
+mp.show()
+
+# Error calculation
+tip_error = abs(u[-1] - u_exact[-1]) / abs(u_exact[-1]) * 100
+max_abs_error = np.max(np.abs(u - u_exact))
+
+print(f"Tip FEM displacement:        {u[-1]:.6f} mm")
+print(f"Tip Analytical displacement: {u_exact[-1]:.6f} mm")
+print(f"Tip displacement error:      {tip_error:.4f}%")
+print(f"Max nodal absolute error:    {max_abs_error:.6f} mm")
+
+
+
+        
+
